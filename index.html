@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Loan Drift Monitor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Fonts and icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#0b1020;
+      --card:#111827;
+      --muted:#94a3b8;
+      --text:#e5e7eb;
+      --primary:#60a5fa;
+      --green:#22c55e;
+      --amber:#f59e0b;
+      --red:#ef4444;
+      --outline:#1f2937;
+      --chip:#1f2937;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #111827 0%, #0b1020 40%, #0f172a 100%);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      background:linear-gradient(180deg, rgba(17,24,39,.85), rgba(17,24,39,.75));
+      backdrop-filter: blur(8px);
+      border-bottom:1px solid var(--outline);
+    }
+    .header-inner{
+      max-width:1200px; margin:0 auto; padding:16px 20px; display:flex; align-items:center; gap:16px;
+    }
+    .logo{
+      display:flex; align-items:center; gap:12px; font-weight:700; letter-spacing:.2px;
+    }
+    .logo .mark{
+      width:36px; height:36px; border-radius:10px; background:
+        conic-gradient(from 180deg, #60a5fa, #22c55e, #f59e0b, #ef4444, #60a5fa);
+      box-shadow: 0 0 24px rgba(96,165,250,.35), inset 0 0 18px rgba(255,255,255,.12);
+    }
+    .logo span{font-size:18px}
+    .actions{margin-left:auto; display:flex; gap:10px}
+    .btn{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 14px; border-radius:10px; border:1px solid var(--outline);
+      background: linear-gradient(180deg, #0f172a, #0b1020);
+      color:var(--text); cursor:pointer; transition:.2s ease;
+    }
+    .btn:hover{transform:translateY(-1px); border-color:#334155}
+    .btn.primary{background:linear-gradient(180deg, #2563eb, #1d4ed8); border:none}
+    .btn.ghost{background:transparent}
+    .container{max-width:1200px; margin:0 auto; padding:20px}
+    .grid{display:grid; grid-template-columns: 1.5fr 1fr; gap:18px}
+    .card{
+      background:linear-gradient(180deg, #0f172a, #0b1020);
+      border:1px solid var(--outline);
+      border-radius:16px; overflow:hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .card-header{
+      padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid var(--outline);
+    }
+    .card-title{font-weight:600}
+    .toolbar{display:flex; gap:8px; align-items:center}
+    .chip{
+      padding:8px 10px; background:var(--chip); border:1px solid var(--outline); border-radius:10px;
+      color:var(--muted); display:flex; gap:8px; align-items:center
+    }
+    .content{padding:16px}
+    .table-wrapper{max-height:400px; overflow-y:auto;}
+    table{width:100%; border-collapse:separate; border-spacing:0 10px}
+    thead th{
+      text-align:left; padding:8px 10px; font-size:12px; color:var(--muted); font-weight:600;
+      border-bottom:1px dashed var(--outline)
+    }
+    tbody tr{
+      background:linear-gradient(180deg, #0f172a, #0b1020);
+      border:1px solid var(--outline);
+      box-shadow: 0 4px 16px rgba(0,0,0,.35);
+    }
+    tbody td{padding:10px 12px; vertical-align:middle}
+    tbody tr td:first-child{border-radius:12px 0 0 12px}
+    tbody tr td:last-child{border-radius:0 12px 12px 0}
+    .id{font-weight:600}
+    .kpi-row{display:flex; gap:10px; margin-bottom:10px}
+    .kpi{
+      flex:1; padding:12px; background:linear-gradient(180deg,#0f172a,#0b1020);
+      border:1px solid var(--outline); border-radius:12px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .kpi small{color:var(--muted)}
+    .indicator{
+      display:inline-flex; align-items:center; gap:8px; font-weight:700;
+      padding:8px 10px; border-radius:30px; background:rgba(255,255,255,.06); border:1px solid var(--outline);
+    }
+    .badge{padding:6px 10px; border-radius:10px; font-weight:600; font-size:12px}
+    .badge.green{background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.4)}
+    .badge.amber{background:rgba(245,158,11,.15); color:#fcd34d; border:1px solid rgba(245,158,11,.4)}
+    .badge.red{background:rgba(239,68,68,.15); color:#fecaca; border:1px solid rgba(239,68,68,.4)}
+    .status-dot{width:10px; height:10px; border-radius:50%}
+    .dot-green{background:var(--green)} .dot-amber{background:var(--amber)} .dot-red{background:var(--red)}
+    input, select{
+      width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--outline);
+      background:#0b1020; color:var(--text)
+    }
+    .inline-input{width:100px}
+    .num{display:flex; align-items:center; gap:8px}
+    .num input{width:90px}
+    .stack{display:flex; flex-direction:column; gap:8px}
+    .alert{
+      display:none; margin-bottom:12px; padding:12px; border-radius:12px; font-weight:600;
+      background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.35); color:#fecaca;
+    }
+    .footer-bar{
+      margin-top:16px; display:flex; gap:10px; justify-content:flex-end
+    }
+    /* Modal */
+    .modal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.5); backdrop-filter: blur(2px); display:none; z-index:20}
+    .modal{
+      position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:30; display:none
+    }
+    .modal .panel{
+      width:min(640px, 92vw); background:linear-gradient(180deg, #0f172a, #0b1020);
+      border:1px solid var(--outline); border-radius:16px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.6)
+    }
+    .panel-header{padding:14px 16px; border-bottom:1px solid var(--outline); display:flex; justify-content:space-between}
+    .panel-body{padding:16px; display:grid; grid-template-columns: 1fr 1fr; gap:12px}
+    .panel-footer{padding:14px 16px; border-top:1px solid var(--outline); display:flex; gap:10px; justify-content:flex-end}
+    .hidden{display:none !important}
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="mark"></div>
+        <span>Loan Drift Monitor</span>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="importBtn"><i class="fa-solid fa-file-import"></i> Import</button>
+        <button class="btn ghost" id="exportBtn"><i class="fa-solid fa-file-export"></i> Export</button>
+        <button class="btn primary" id="addLoanBtn"><i class="fa-solid fa-plus"></i> Add loan</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="globalAlert" class="alert"><i class="fa-solid fa-triangle-exclamation"></i> One or more loans exceed drift threshold.</div>
+    <div class="grid">
+      <!-- Portfolio card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Portfolio</div>
+          <div class="toolbar">
+            <div class="chip">
+              <i class="fa-solid fa-sliders"></i>
+              <select id="filterSelect">
+                <option value="all">All</option>
+                <option value="green">Green</option>
+                <option value="amber">Amber</option>
+                <option value="red">Red</option>
+              </select>
+            </div>
+            <div class="chip">
+              <i class="fa-solid fa-bell"></i>
+              <select id="thresholdSelect">
+                <option value="70">Alert ≥ 70</option>
+                <option value="60">Alert ≥ 60</option>
+                <option value="80">Alert ≥ 80</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="content">
+          <div class="kpi-row">
+            <div class="kpi"><small>Total loans</small><div id="kpiTotal">0</div></div>
+            <div class="kpi"><small>Avg drift</small><div id="kpiAvg">0</div></div>
+            <div class="kpi"><small>High risk</small><div id="kpiHigh">0</div></div>
+          </div>
+          <!-- Wrap table in scrollable div -->
+          <div class="table-wrapper">
+            <table id="loanTable">
+              <thead>
+                <tr>
+                  <th>Loan</th>
+                  <th>Original terms</th>
+                  <th>Events</th>
+                  <th>Drift</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="loanBody">
+              </tbody>
+            </table>
+          </div>
+          <div class="footer-bar">
+            <button class="btn" id="resetBtn"><i class="fa-solid fa-rotate-left"></i> Reset sample data</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Dashboard</div>
+          <div class="indicator">
+            <div id="legendGreen" class="status-dot dot-green"></div> Green
+            <div id="legendAmber" class="status-dot dot-amber" style="margin-left:10px;"></div> Amber
+            <div id="legendRed" class="status-dot dot-red" style="margin-left:10px;"></div> Red
+          </div>
+        </div>
+        <div class="content">
+          <div class="stack">
+            <canvas id="barChart" height="180"></canvas>
+            <canvas id="trendChart" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for add/edit -->
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal" id="modal">
+    <div class="panel">
+      <div class="panel-header">
+        <div id="modalTitle">Add loan</div>
+        <button class="btn ghost" id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="panel-body">
+        <div>
+          <label>Loan ID</label>
+          <input id="m_id" placeholder="LN100" />
+        </div>
+        <div>
+          <label>Borrower</label>
+          <input id="m_borrower" placeholder="Acme Corp" />
+        </div>
+        <div>
+          <label>Interest rate (%)</label>
+          <input id="m_rate" type="number" step="0.01" />
+        </div>
+        <div>
+          <label>Maturity (years)</label>
+          <input id="m_maturity" type="number" />
+        </div>
+        <div>
+          <label>Covenants (count)</label>
+          <input id="m_cov" type="number" />
+        </div>
+        <div>
+          <label>Amendments</label>
+          <input id="m_amend" type="number" />
+        </div>
+        <div>
+          <label>Waivers</label>
+          <input id="m_waive" type="number" />
+        </div>
+        <div>
+          <label>Missed obligations</label>
+          <input id="m_missed" type="number" />
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="btn ghost" id="deleteLoanBtn"><i class="fa-solid fa-trash"></i> Delete</button>
+        <button class="btn primary" id="saveLoanBtn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // Your original JS code goes here without any changes
+    // ...
+    // Sample data
+    let loans = [
+    { id:"LN001", borrower:"Zenith Energy", rate:5.00, maturity:10, covenants:3, amendments:0, waivers:0, missed:0, history:[0,0,0,0,0,0] },
+    { id:"LN002", borrower:"Riverstone Holdings", rate:4.50, maturity:7, covenants:2, amendments:1, waivers:0, missed:1, history:[12,18,30,35,40,40] },
+    { id:"LN003", borrower:"Atlas Manufacturing", rate:6.00, maturity:15, covenants:4, amendments:2, waivers:1, missed:2, history:[40,48,60,72,80,80] },
+    { id:"LN004", borrower:"Summit Logistics", rate:5.50, maturity:8, covenants:3, amendments:0, waivers:2, missed:0, history:[0,5,10,15,20,25] },
+    { id:"LN005", borrower:"Crest Finance", rate:4.25, maturity:12, covenants:5, amendments:1, waivers:1, missed:0, history:[10,15,18,20,22,25] },
+    { id:"LN006", borrower:"Pinnacle Tech", rate:6.75, maturity:5, covenants:2, amendments:3, waivers:0, missed:0, history:[20,25,30,35,40,45] },
+    { id:"LN007", borrower:"Harbor Industries", rate:5.25, maturity:9, covenants:3, amendments:1, waivers:2, missed:1, history:[25,30,35,40,50,55] },
+    { id:"LN008", borrower:"Nova Pharmaceuticals", rate:4.75, maturity:7, covenants:4, amendments:2, waivers:1, missed:3, history:[30,40,50,60,70,80] },
+    { id:"LN009", borrower:"Summit Energy", rate:5.00, maturity:6, covenants:3, amendments:0, waivers:1, missed:0, history:[0,0,5,5,10,15] },
+    { id:"LN010", borrower:"Everest Mining", rate:6.50, maturity:10, covenants:5, amendments:3, waivers:2, missed:2, history:[40,50,60,70,80,90] },
+    { id:"LN011", borrower:"Orion Shipping", rate:4.90, maturity:8, covenants:3, amendments:1, waivers:0, missed:1, history:[10,12,15,20,22,25] },
+    { id:"LN012", borrower:"Falcon Electronics", rate:5.60, maturity:11, covenants:4, amendments:2, waivers:2, missed:0, history:[20,25,30,35,40,45] }
+    ];
+
+    const state = {
+      alertThreshold: 70,
+      editingIndex: null
+    };
+
+    // Drift score function (weights can be tuned)
+    function calcDrift(amendments, waivers, missed) {
+      const drift = Math.min(100, amendments*10 + waivers*15 + missed*25);
+      return Math.round(drift);
+    }
+    function driftBand(score){
+      if(score < 30) return "green";
+      if(score < 70) return "amber";
+      return "red";
+    }
+
+    // Elements
+    const loanBody = document.getElementById("loanBody");
+    const kpiTotal = document.getElementById("kpiTotal");
+    const kpiAvg = document.getElementById("kpiAvg");
+    const kpiHigh = document.getElementById("kpiHigh");
+    const globalAlert = document.getElementById("globalAlert");
+    const filterSelect = document.getElementById("filterSelect");
+    const thresholdSelect = document.getElementById("thresholdSelect");
+    const addLoanBtn = document.getElementById("addLoanBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const importBtn = document.getElementById("importBtn");
+    const exportBtn = document.getElementById("exportBtn");
+
+    // Modal elements
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const closeModalBtn = document.getElementById("closeModal");
+    const saveLoanBtn = document.getElementById("saveLoanBtn");
+    const deleteLoanBtn = document.getElementById("deleteLoanBtn");
+    const m_id = document.getElementById("m_id");
+    const m_borrower = document.getElementById("m_borrower");
+    const m_rate = document.getElementById("m_rate");
+    const m_maturity = document.getElementById("m_maturity");
+    const m_cov = document.getElementById("m_cov");
+    const m_amend = document.getElementById("m_amend");
+    const m_waive = document.getElementById("m_waive");
+    const m_missed = document.getElementById("m_missed");
+
+    // Charts
+    const barCtx = document.getElementById("barChart");
+    const trendCtx = document.getElementById("trendChart");
+    const barChart = new Chart(barCtx, {
+      type: "bar",
+      data: { labels: [], datasets: [{ label:"Drift score", data:[], backgroundColor:[] }] },
+      options: {
+        responsive:true,
+        scales:{ y:{ beginAtZero:true, max:100, grid:{color:"#1f2937"} }, x:{ grid:{display:false} } },
+        plugins: { legend:{display:false}, tooltip:{ enabled:true } }
+      }
+    });
+    const trendChart = new Chart(trendCtx, {
+      type:"line",
+      data:{ labels:["T-5","T-4","T-3","T-2","T-1","T"], datasets:[] },
+      options:{
+        responsive:true,
+        scales:{ y:{ beginAtZero:true, max:100, grid:{color:"#1f2937"} }, x:{ grid:{color:"#1f2937"} } },
+        elements:{ line:{ tension:.35 }, point:{ radius:2 } },
+        plugins: { legend:{ display:false } }
+      }
+    });
+
+    function render(){
+      loanBody.innerHTML = "";
+      const filter = filterSelect.value;
+
+      let total = 0, sum = 0, high = 0;
+      const labels=[], data=[], colors=[];
+      trendChart.data.datasets = [];
+
+      loans.forEach((loan, idx) => {
+        const drift = calcDrift(loan.amendments, loan.waivers, loan.missed);
+        const band = driftBand(drift);
+        if(filter !== "all" && band !== filter) return;
+
+        total++; sum += drift; if(drift >= state.alertThreshold) high++;
+
+        labels.push(loan.id);
+        data.push(drift);
+        colors.push(band==="green"?"#22c55e":band==="amber"?"#f59e0b":"#ef4444");
+
+        // Trend dataset
+        trendChart.data.datasets.push({
+          label: loan.id, data: loan.history?.length ? loan.history : [drift, drift, drift, drift, drift, drift],
+          borderColor: colors[colors.length-1], backgroundColor: colors[colors.length-1]+"33"
+        });
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <div class="id">${loan.id}</div>
+            <small style="color:var(--muted)">${loan.borrower}</small>
+          </td>
+          <td>
+            <div class="num">
+              <small style="color:var(--muted)">Rate</small><input class="inline-input" type="number" step="0.01" value="${loan.rate}" data-idx="${idx}" data-field="rate" />
+              <small style="color:var(--muted)">Maturity</small><input class="inline-input" type="number" value="${loan.maturity}" data-idx="${idx}" data-field="maturity" />
+              <small style="color:var(--muted)">Covenants</small><input class="inline-input" type="number" value="${loan.covenants}" data-idx="${idx}" data-field="covenants" />
+            </div>
+          </td>
+          <td>
+            <div class="num">
+              <small style="color:var(--muted)">Amend</small><input class="inline-input" type="number" value="${loan.amendments}" data-idx="${idx}" data-field="amendments" />
+              <small style="color:var(--muted)">Waive</small><input class="inline-input" type="number" value="${loan.waivers}" data-idx="${idx}" data-field="waivers" />
+              <small style="color:var(--muted)">Missed</small><input class="inline-input" type="number" value="${loan.missed}" data-idx="${idx}" data-field="missed" />
+            </div>
+          </td>
+          <td>
+            <div class="indicator">
+              <div class="status-dot ${band==='green'?'dot-green':band==='amber'?'dot-amber':'dot-red'}"></div>
+              <div style="min-width:40px">${drift}</div>
+              <span class="badge ${band}">${band.toUpperCase()}</span>
+            </div>
+          </td>
+          <td>
+            <button class="btn" data-edit="${idx}"><i class="fa-solid fa-pen"></i> Edit</button>
+          </td>
+        `;
+        loanBody.appendChild(tr);
+      });
+
+      // KPIs
+      kpiTotal.textContent = total;
+      kpiAvg.textContent = total ? Math.round(sum/total) : 0;
+      kpiHigh.textContent = high;
+
+      // Alert
+      const anyAlert = loans.some(l => calcDrift(l.amendments, l.waivers, l.missed) >= state.alertThreshold);
+      globalAlert.style.display = anyAlert ? "block" : "none";
+
+      // Charts
+      barChart.data.labels = labels;
+      barChart.data.datasets[0].data = data;
+      barChart.data.datasets[0].backgroundColor = colors;
+      barChart.update();
+
+      trendChart.update();
+
+      // Attach listeners for inline edits
+      document.querySelectorAll("input.inline-input").forEach(inp => {
+        inp.addEventListener("change", (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          const val = Number(e.target.value);
+          loans[idx][field] = isNaN(val) ? loans[idx][field] : val;
+          // Push into history for visual trend
+          const score = calcDrift(loans[idx].amendments, loans[idx].waivers, loans[idx].missed);
+          loans[idx].history = (loans[idx].history || []).slice(-5); // keep last 5
+          loans[idx].history.push(score);
+          render();
+        });
+      });
+      document.querySelectorAll("button[data-edit]").forEach(btn=>{
+        btn.addEventListener("click", (e)=>{
+          const idx = parseInt(e.currentTarget.dataset.edit);
+          openModal(idx);
+        });
+      });
+    }
+
+    // Modal logic
+    function openModal(idx=null){
+      state.editingIndex = idx;
+      modalBackdrop.style.display = "block";
+      modal.style.display = "flex";
+      deleteLoanBtn.style.display = (idx===null) ? "none" : "inline-flex";
+      modalTitle.textContent = idx===null ? "Add loan" : "Edit loan";
+
+      const loan = idx===null ? { id:"", borrower:"", rate:5, maturity:5, covenants:3, amendments:0, waivers:0, missed:0 } : loans[idx];
+      m_id.value = loan.id;
+      m_borrower.value = loan.borrower;
+      m_rate.value = loan.rate;
+      m_maturity.value = loan.maturity;
+      m_cov.value = loan.covenants;
+      m_amend.value = loan.amendments;
+      m_waive.value = loan.waivers;
+      m_missed.value = loan.missed;
+    }
+    function closeModal(){
+      modalBackdrop.style.display = "none";
+      modal.style.display = "none";
+      state.editingIndex = null;
+    }
+
+    // Save / Delete
+    saveLoanBtn.addEventListener("click", ()=>{
+      const payload = {
+        id: m_id.value.trim(),
+        borrower: m_borrower.value.trim(),
+        rate: Number(m_rate.value),
+        maturity: Number(m_maturity.value),
+        covenants: Number(m_cov.value),
+        amendments: Number(m_amend.value),
+        waivers: Number(m_waive.value),
+        missed: Number(m_missed.value),
+      };
+      if(!payload.id || !payload.borrower){
+        alert("Please fill Loan ID and Borrower.");
+        return;
+      }
+      if(state.editingIndex===null){
+        payload.history = [calcDrift(payload.amendments, payload.waivers, payload.missed)];
+        loans.push(payload);
+      } else {
+        const score = calcDrift(payload.amendments, payload.waivers, payload.missed);
+        const prev = loans[state.editingIndex];
+        payload.history = (prev.history||[]).slice(-5);
+        payload.history.push(score);
+        loans[state.editingIndex] = payload;
+      }
+      closeModal();
+      render();
+    });
+    deleteLoanBtn.addEventListener("click", ()=>{
+      if(state.editingIndex!==null){
+        loans.splice(state.editingIndex,1);
+        closeModal();
+        render();
+      }
+    });
+    closeModalBtn.addEventListener("click", closeModal);
+    addLoanBtn.addEventListener("click", ()=>openModal(null));
+
+    // Filters & threshold
+    filterSelect.addEventListener("change", render);
+    thresholdSelect.addEventListener("change", (e)=>{
+      state.alertThreshold = Number(e.target.value);
+      render();
+    });
+
+    // Reset / Import / Export
+    resetBtn.addEventListener("click", ()=>{
+      loans = [
+        { id:"LN001", borrower:"Zenith Energy", rate:5.00, maturity:10, covenants:3, amendments:0, waivers:0, missed:0, history:[0,0,0,0,0,0] },
+        { id:"LN002", borrower:"Riverstone Holdings", rate:4.50, maturity:7, covenants:2, amendments:1, waivers:0, missed:1, history:[12,18,30,35,40,40] },
+        { id:"LN003", borrower:"Atlas Manufacturing", rate:6.00, maturity:15, covenants:4, amendments:2, waivers:1, missed:2, history:[40,48,60,72,80,80] }
+      ];
+      render();
+    });
+
+    exportBtn.addEventListener("click", ()=>{
+      const blob = new Blob([JSON.stringify(loans, null, 2)], { type:"application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "loan_drift_portfolio.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+    importBtn.addEventListener("click", ()=>{
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = "application/json";
+      input.addEventListener("change", (e)=>{
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try{
+            const data = JSON.parse(reader.result);
+            if(Array.isArray(data)){
+              loans = data;
+              render();
+            } else {
+              alert("Invalid JSON structure.");
+            }
+          }catch(err){
+            alert("Failed to parse JSON.");
+          }
+        };
+        reader.readAsText(file);
+      });
+      input.click();
+    });
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
